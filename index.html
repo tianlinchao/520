@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>今日奖励</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Serif SC", "Microsoft YaHei", serif;
+    background: linear-gradient(180deg, #fdfaf6 0%, #fdf6f0 30%, #fef5f7 60%, #fdf6f0 100%);
+    color: #3d2c2c;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.8;
+  }
+
+  /* === Opening Overlay === */
+  .opening {
+    position: fixed; inset: 0; z-index: 100;
+    background: linear-gradient(180deg, #fdfaf6 0%, #fef5f7 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: opacity 0.8s, visibility 0.8s;
+  }
+  .opening.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .opening-ring {
+    width: 100px; height: 100px; border-radius: 50%;
+    border: 1px solid rgba(193,127,127,0.2);
+    animation: breathe 3s ease-in-out infinite;
+    position: absolute;
+  }
+  .opening-ring:nth-child(2) { animation-delay: 0.5s; width: 130px; height: 130px; }
+  .opening-ring:nth-child(3) { animation-delay: 1s; width: 160px; height: 160px; }
+
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: 0.4; }
+    50% { transform: scale(1.08); opacity: 0.15; }
+  }
+
+  .opening-icon { font-size: 40px; position: relative; z-index: 1; }
+  .opening-title {
+    font-size: 21px; font-weight: 600; margin-top: 20px;
+    position: relative; z-index: 1; letter-spacing: 3px;
+    color: #5d3a3a;
+  }
+  .opening-hint {
+    font-size: 13px; color: rgba(93,58,58,0.3);
+    margin-top: 48px; position: relative; z-index: 1;
+    letter-spacing: 2px;
+    animation: hintPulse 2.5s ease-in-out infinite;
+  }
+  @keyframes hintPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.8; }
+  }
+
+  /* === Main Content Wrapper === */
+  #main { opacity: 0; transition: opacity 0.6s 0.3s; }
+
+  .page {
+    max-width: 420px; margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* === Section Spacing === */
+  section { position: relative; z-index: 1; }
+
+  /* === Particles Canvas === */
+  #particles {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+  }
+
+  /* === Spacer === */
+  .spacer-40 { height: 40px; }
+  .spacer-60 { height: 60px; }
+  .spacer-80 { height: 80px; }
+  .spacer-100 { height: 100px; }
+
+  /* === Divider === */
+  .divider {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; padding: 0 20px;
+  }
+  .divider-line {
+    flex: 1; height: 1px;
+    background: linear-gradient(to right, transparent, rgba(193,127,127,0.2), transparent);
+  }
+  .divider-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(193,127,127,0.3);
+  }
+
+  /* === Heart Section === */
+  #heart-section {
+    display: flex; flex-direction: column;
+    align-items: center; padding-top: 40px;
+    min-height: 100vh; min-height: 100dvh;
+    justify-content: center;
+  }
+
+  #heartCanvas {
+    width: min(280px, 70vw); height: min(280px, 70vw);
+    display: block;
+  }
+
+  .equation-box {
+    text-align: center; margin-top: 20px;
+  }
+  .equation {
+    font-family: "Georgia", "Times New Roman", "Noto Serif SC", serif;
+    font-size: 17px; font-style: italic; letter-spacing: 1px;
+    color: #7d5a5a;
+  }
+  .equation-sub {
+    font-size: 11px; color: rgba(125,90,90,0.4);
+    margin-top: 4px; letter-spacing: 2px;
+  }
+
+  /* === Message Card === */
+  .msg-card {
+    background: rgba(255,255,255,0.6);
+    border-radius: 16px; padding: 36px 28px;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.03);
+    text-align: center;
+  }
+
+  .msg-text {
+    font-size: 15px; color: #5d3a3a;
+    letter-spacing: 1px; line-height: 2.2;
+  }
+
+  .msg-divider {
+    width: 24px; height: 1px;
+    background: rgba(193,127,127,0.3);
+    margin: 20px auto;
+  }
+
+  .msg-footnote {
+    font-size: 14px; color: #7d5a5a;
+  }
+
+  /* === Scratch Card Section === */
+  #scratch-section {
+    display: flex; flex-direction: column;
+    align-items: center; padding-bottom: 60px;
+  }
+
+  .scratch-title {
+    font-size: 15px; color: #7d5a5a;
+    letter-spacing: 3px; margin-bottom: 24px;
+  }
+
+  .scratch-wrapper {
+    position: relative;
+    width: min(300px, 78vw);
+    height: min(180px, 47vw);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  }
+
+  .scratch-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #fefefe 0%, #fdf6f2 50%, #fef9f7 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    border-radius: 14px;
+  }
+
+  .scratch-prize-emoji {
+    font-size: 48px; margin-bottom: 12px;
+  }
+
+  .scratch-prize-text {
+    font-size: 20px; font-weight: 600;
+    color: #5d3a3a; letter-spacing: 2px;
+  }
+
+  .scratch-prize-hint {
+    font-size: 12px; color: rgba(125,90,90,0.4);
+    margin-top: 8px; letter-spacing: 1px;
+  }
+
+  #scratchCanvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border-radius: 14px;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .scratch-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 1;
+    font-size: 15px; color: rgba(93,58,58,0.5);
+    letter-spacing: 4px;
+  }
+
+  .scratch-hint-text {
+    font-size: 12px; color: rgba(125,90,90,0.35);
+    margin-top: 16px; letter-spacing: 2px;
+  }
+
+  /* === Footer === */
+  .footer {
+    text-align: center; padding: 32px 0 48px;
+    font-size: 11px; color: rgba(125,90,90,0.2);
+    letter-spacing: 1px;
+  }
+
+  /* === Scroll hint === */
+  .scroll-hint {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    opacity: 0.4; margin-top: 48px;
+  }
+  .scroll-hint-text {
+    font-size: 11px; letter-spacing: 2px;
+    color: rgba(125,90,90,0.5);
+  }
+  .scroll-chevron {
+    width: 7px; height: 7px;
+    border-right: 1px solid rgba(125,90,90,0.4);
+    border-bottom: 1px solid rgba(125,90,90,0.4);
+    transform: rotate(45deg);
+  }
+</style>
+</head>
+<body>
+
+<!-- Opening Overlay -->
+<div class="opening" id="opening">
+  <div class="opening-ring"></div>
+  <div class="opening-ring"></div>
+  <div class="opening-ring"></div>
+  <div class="opening-icon">✨</div>
+  <div class="opening-title">今天的奖励已到账</div>
+  <div class="opening-hint">轻触查收</div>
+</div>
+
+<!-- Background Particles -->
+<canvas id="particles"></canvas>
+
+<!-- Main Content -->
+<div id="main">
+<div class="page">
+
+  <!-- Heart Curve -->
+  <section id="heart-section">
+    <canvas id="heartCanvas"></canvas>
+    <div class="equation-box">
+      <div class="equation">x = 16 sin³ t</div>
+      <div class="equation">y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t</div>
+      <div class="equation-sub">参数方程爱心曲线</div>
+    </div>
+    <div class="scroll-hint">
+      <span class="scroll-hint-text">继续看</span>
+      <div class="scroll-chevron"></div>
+    </div>
+  </section>
+
+  <div class="spacer-60"></div>
+
+  <!-- 520 Greeting -->
+  <section id="greet-section">
+    <div class="msg-card">
+      <div style="font-size:36px; margin-bottom:12px;">🎉</div>
+      <div class="msg-text">
+        据不完全统计<br>
+        5月20日<br>
+        是一年中最适合收奖励的日子<br>
+        不接受反驳
+      </div>
+    </div>
+    <div class="scroll-hint" style="margin-top:40px;">
+      <span class="scroll-hint-text">往下看</span>
+      <div class="scroll-chevron"></div>
+    </div>
+  </section>
+
+  <div class="spacer-80"></div>
+
+  <!-- Personal Message -->
+  <section id="msg-section">
+    <div class="msg-card">
+      <div class="msg-text">
+        第一眼看到你的照片<br>就有一种很熟悉的感觉<br>好像以前就认识<br><br>昨天和你聊天<br>也完全没有刚认识的陌生感<br>蛮舒服的
+      </div>
+      <div class="msg-divider"></div>
+      <div class="msg-footnote">
+        不过……<br>有些奖励<br>需要当面才能兑现
+      </div>
+    </div>
+    <div class="scroll-hint" style="margin-top:56px;">
+      <span class="scroll-hint-text">领取你的见面礼</span>
+      <div class="scroll-chevron"></div>
+    </div>
+  </section>
+
+  <div class="spacer-80"></div>
+
+  <!-- Scratch Card -->
+  <section id="scratch-section">
+    <div class="scratch-title">见面礼 · 刮开查看</div>
+    <div class="scratch-wrapper" id="scratchWrapper">
+      <div class="scratch-bg">
+        <div class="scratch-prize-emoji" id="prizeEmoji"></div>
+        <div class="scratch-prize-text" id="prizeText"></div>
+        <div class="scratch-prize-hint" id="prizeHint"></div>
+      </div>
+      <canvas id="scratchCanvas"></canvas>
+    </div>
+    <div class="scratch-hint-text">用手指涂抹刮开</div>
+  </section>
+
+  <div class="footer">2026.05.20  ·  给淡若梨花落</div>
+
+</div>
+</div>
+
+<script>
+// ========== Data ==========
+const prizes = [
+  { emoji: '🎬', text: '电影券 × 2', hint: '挑一部你想看的，我陪你看' },
+  { emoji: '☕', text: '一周咖啡', hint: '每天一杯，由我送达' },
+  { emoji: '🚶', text: '陪你散步', hint: '在校园里走走，聊聊有的没的' },
+  { emoji: '🍽️', text: '一顿晚餐', hint: '选你喜欢的餐厅，我来安排' },
+  { emoji: '🍰', text: '甜品探店', hint: '一起去探一家好吃的甜品店' },
+  { emoji: '🎨', text: '一起看展', hint: '美术馆或有趣的展，你挑我陪' },
+];
+
+// Pick random prize
+const prize = prizes[Math.floor(Math.random() * prizes.length)];
+
+// Set prize content
+document.getElementById('prizeEmoji').textContent = prize.emoji;
+document.getElementById('prizeText').textContent = prize.text;
+document.getElementById('prizeHint').textContent = prize.hint;
+
+// ========== Opening ==========
+const opening = document.getElementById('opening');
+const main = document.getElementById('main');
+
+function openPage() {
+  opening.classList.add('hidden');
+  main.style.opacity = '1';
+  startHeartAnimation();
+  initParticles();
+}
+
+opening.addEventListener('click', openPage);
+opening.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  opening.click();
+});
+
+// Preview mode: auto-skip opening when URL has ?preview=1
+if (location.search.includes('preview=1')) {
+  openPage();
+}
+
+// ========== Particles Background ==========
+const particlesCanvas = document.getElementById('particles');
+const pctx = particlesCanvas.getContext('2d');
+const psymbols = ['∫','∂','π','∞','∑','∈','∀','∃','⊂','∩','∪','α','β','θ','λ','√','∴','+','×','<3'];
+let particles = [];
+
+function resizeParticles() {
+  particlesCanvas.width = window.innerWidth;
+  particlesCanvas.height = window.innerHeight;
+}
+
+function initParticles() {
+  resizeParticles();
+  const count = Math.floor(window.innerWidth * window.innerHeight / 20000);
+  particles = [];
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * particlesCanvas.width,
+      y: Math.random() * particlesCanvas.height,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: (Math.random() - 0.5) * 0.25 - 0.15,
+      symbol: psymbols[Math.floor(Math.random() * psymbols.length)],
+      size: 10 + Math.random() * 12,
+      opacity: 0.03 + Math.random() * 0.05,
+      life: Math.random() * 400,
+    });
+  }
+  if (!_particleLoop) { _particleLoop = true; animateParticles(); }
+}
+let _particleLoop = false;
+
+function animateParticles() {
+  pctx.clearRect(0, 0, particlesCanvas.width, particlesCanvas.height);
+  for (let p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    if (p.life <= 0) {
+      p.x = Math.random() * particlesCanvas.width;
+      p.y = particlesCanvas.height + 20;
+      p.life = 200 + Math.random() * 400;
+    }
+    pctx.font = `${p.size}px serif`;
+    pctx.fillStyle = `rgba(193,127,127,${p.opacity})`;
+    pctx.fillText(p.symbol, p.x, p.y);
+  }
+  requestAnimationFrame(animateParticles);
+}
+window.addEventListener('resize', resizeParticles);
+
+// ========== Heart Curve ==========
+const heartCanvas = document.getElementById('heartCanvas');
+const hctx = heartCanvas.getContext('2d');
+let heartAnimId = null;
+
+function resizeHeartCanvas() {
+  const size = Math.min(280, window.innerWidth * 0.7);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  heartCanvas.width = size * dpr;
+  heartCanvas.height = size * dpr;
+  heartCanvas.style.width = size + 'px';
+  heartCanvas.style.height = size + 'px';
+  hctx.setTransform(1, 0, 0, 1, 0, 0);
+  hctx.scale(dpr, dpr);
+  return size;
+}
+
+function startHeartAnimation() {
+  const size = resizeHeartCanvas();
+  const cx = size / 2;
+  const cy = size / 2 - size * 0.03;
+  const totalFrames = 180;
+  let frame = 0;
+
+  // Precompute parametric heart (classic heart shape)
+  // x = 16sin³(t), y = 13cos(t) - 5cos(2t) - 2cos(3t) - cos(4t)
+  const count = 720;
+  const scale = size * 0.028;
+  const heartPts = [];
+  for (let i = 0; i < count; i++) {
+    const t = (i / count) * Math.PI * 2;
+    const st = Math.sin(t);
+    const x = 16 * st * st * st;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+    heartPts.push({ x: cx + x * scale, y: cy - y * scale });
+  }
+
+  function drawFrame() {
+    hctx.clearRect(0, 0, size, size);
+    const progress = Math.min(frame / totalFrames, 1);
+    const visibleCount = Math.floor(count * progress);
+
+    // === Animated drawing ===
+    if (visibleCount > 1) {
+      // Fill
+      hctx.beginPath();
+      hctx.moveTo(heartPts[0].x, heartPts[0].y);
+      for (let i = 1; i < visibleCount; i++) {
+        hctx.lineTo(heartPts[i].x, heartPts[i].y);
+      }
+      hctx.closePath();
+      const grad = hctx.createRadialGradient(cx, cy - size * 0.02, size * 0.02, cx, cy, size * 0.45);
+      grad.addColorStop(0, 'rgba(212,165,140,0.25)');
+      grad.addColorStop(0.5, 'rgba(193,127,127,0.1)');
+      grad.addColorStop(1, 'rgba(193,127,127,0.01)');
+      hctx.fillStyle = grad;
+      hctx.fill();
+
+      // Glow outline
+      hctx.beginPath();
+      hctx.moveTo(heartPts[0].x, heartPts[0].y);
+      for (let i = 1; i < visibleCount; i++) {
+        hctx.lineTo(heartPts[i].x, heartPts[i].y);
+      }
+      hctx.strokeStyle = 'rgba(193,127,127,0.3)';
+      hctx.lineWidth = 6;
+      hctx.shadowColor = 'rgba(193,127,127,0.25)';
+      hctx.shadowBlur = 18;
+      hctx.stroke();
+      hctx.shadowBlur = 0;
+
+      // Main stroke
+      hctx.strokeStyle = 'rgba(180,110,110,0.8)';
+      hctx.lineWidth = 2;
+      hctx.stroke();
+    }
+
+    // Leading dot
+    if (visibleCount > 0) {
+      const last = heartPts[visibleCount - 1];
+      hctx.beginPath();
+      hctx.arc(last.x, last.y, 3.5, 0, Math.PI * 2);
+      hctx.fillStyle = 'rgba(200,140,130,0.9)';
+      hctx.shadowColor = 'rgba(200,140,130,0.5)';
+      hctx.shadowBlur = 14;
+      hctx.fill();
+      hctx.shadowBlur = 0;
+    }
+
+    frame++;
+    if (frame <= totalFrames + 30) {
+      heartAnimId = requestAnimationFrame(drawFrame);
+    } else {
+      startIdleHeart(heartPts, count, cx, cy, size);
+    }
+  }
+
+  heartAnimId = requestAnimationFrame(drawFrame);
+}
+
+// Orbiting sparkles around the completed heart
+let heartData = null;
+
+function startIdleHeart(heartPts, count, cx, cy, size) {
+  if (!heartData) {
+    heartData = { heartPts, count, cx, cy, size };
+  }
+
+  const sparkles = [
+    { orbitR: size * 0.32, speed: 0.008, phase: 0, size: 2.5, color: '200,160,140' },
+    { orbitR: size * 0.28, speed: -0.012, phase: 1.2, size: 2, color: '210,170,150' },
+    { orbitR: size * 0.36, speed: 0.006, phase: 2.5, size: 3, color: '190,140,130' },
+    { orbitR: size * 0.25, speed: -0.01, phase: 3.8, size: 2, color: '200,150,140' },
+    { orbitR: size * 0.3, speed: 0.009, phase: 5.0, size: 2.5, color: '205,155,145' },
+    { orbitR: size * 0.27, speed: -0.007, phase: 4.2, size: 1.8, color: '195,145,135' },
+  ];
+
+  let time = 0;
+
+  function drawIdle() {
+    hctx.clearRect(0, 0, size, size);
+    time++;
+
+    // Filled heart
+    hctx.beginPath();
+    hctx.moveTo(heartPts[0].x, heartPts[0].y);
+    for (let i = 1; i < count; i++) {
+      hctx.lineTo(heartPts[i].x, heartPts[i].y);
+    }
+    hctx.closePath();
+    const grad = hctx.createRadialGradient(cx, cy - size * 0.02, size * 0.02, cx, cy, size * 0.45);
+    grad.addColorStop(0, 'rgba(212,165,140,0.25)');
+    grad.addColorStop(0.5, 'rgba(193,127,127,0.1)');
+    grad.addColorStop(1, 'rgba(193,127,127,0.01)');
+    hctx.fillStyle = grad;
+    hctx.fill();
+
+    // Glow outline
+    hctx.beginPath();
+    hctx.moveTo(heartPts[0].x, heartPts[0].y);
+    for (let i = 1; i < count; i++) {
+      hctx.lineTo(heartPts[i].x, heartPts[i].y);
+    }
+    hctx.strokeStyle = 'rgba(193,127,127,0.3)';
+    hctx.lineWidth = 6;
+    hctx.shadowColor = 'rgba(193,127,127,0.25)';
+    hctx.shadowBlur = 18;
+    hctx.stroke();
+    hctx.shadowBlur = 0;
+
+    // Main stroke
+    hctx.strokeStyle = 'rgba(180,110,110,0.8)';
+    hctx.lineWidth = 2;
+    hctx.stroke();
+
+    // Orbiting sparkles
+    for (const s of sparkles) {
+      const angle = time * s.speed + s.phase;
+      const sx = cx + s.orbitR * Math.cos(angle);
+      const sy = cy + s.orbitR * Math.sin(angle) * 0.7;
+
+      hctx.beginPath();
+      hctx.arc(sx, sy, s.size + 4, 0, Math.PI * 2);
+      hctx.fillStyle = `rgba(${s.color},0.15)`;
+      hctx.fill();
+
+      hctx.beginPath();
+      hctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+      hctx.fillStyle = `rgba(${s.color},0.8)`;
+      hctx.shadowColor = `rgba(${s.color},0.5)`;
+      hctx.shadowBlur = 8;
+      hctx.fill();
+      hctx.shadowBlur = 0;
+    }
+
+    heartAnimId = requestAnimationFrame(drawIdle);
+  }
+
+  heartAnimId = requestAnimationFrame(drawIdle);
+}
+
+window.addEventListener('resize', () => {
+  if (main.style.opacity === '1') {
+    cancelAnimationFrame(heartAnimId);
+    heartData = null;
+    startHeartAnimation();
+  }
+  resizeScratchCanvas();
+});
+
+// ========== Scratch Card ==========
+const scratchCanvas = document.getElementById('scratchCanvas');
+const sctx = scratchCanvas.getContext('2d');
+const scratchWrapper = document.getElementById('scratchWrapper');
+let scratchRevealed = false;
+let scratchCount = 0;
+
+function resizeScratchCanvas() {
+  const rect = scratchWrapper.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  scratchCanvas.width = w * dpr;
+  scratchCanvas.height = h * dpr;
+  sctx.setTransform(1, 0, 0, 1, 0, 0);
+  sctx.scale(dpr, dpr);
+  drawScratchCoating();
+}
+
+function drawScratchCoating() {
+  const w = scratchWrapper.getBoundingClientRect().width;
+  const h = scratchWrapper.getBoundingClientRect().height;
+
+  // Metallic coating
+  const grad = sctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#d5c4b1');
+  grad.addColorStop(0.3, '#e8dcd0');
+  grad.addColorStop(0.5, '#c9b99a');
+  grad.addColorStop(0.7, '#e0d5c5');
+  grad.addColorStop(1, '#cdbc9f');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, w, h);
+
+  // Subtle texture lines
+  sctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  sctx.lineWidth = 0.5;
+  for (let i = 0; i < w * 2; i += 6) {
+    sctx.beginPath();
+    sctx.moveTo(i, 0);
+    sctx.lineTo(i - h, h);
+    sctx.stroke();
+  }
+
+  // Center text
+  sctx.fillStyle = 'rgba(120,90,60,0.45)';
+  sctx.font = '15px "PingFang SC","Microsoft YaHei",sans-serif';
+  sctx.textAlign = 'center';
+  sctx.textBaseline = 'middle';
+  sctx.fillText('刮开查看奖励', w / 2, h / 2);
+
+  // Corner decorations
+  const m = 16, cl = 10;
+  sctx.strokeStyle = 'rgba(120,90,60,0.3)';
+  sctx.lineWidth = 1;
+  // top-left
+  sctx.beginPath(); sctx.moveTo(m, m + cl); sctx.lineTo(m, m); sctx.lineTo(m + cl, m); sctx.stroke();
+  // top-right
+  sctx.beginPath(); sctx.moveTo(w - m - cl, m); sctx.lineTo(w - m, m); sctx.lineTo(w - m, m + cl); sctx.stroke();
+  // bottom-left
+  sctx.beginPath(); sctx.moveTo(m, h - m - cl); sctx.lineTo(m, h - m); sctx.lineTo(m + cl, h - m); sctx.stroke();
+  // bottom-right
+  sctx.beginPath(); sctx.moveTo(w - m - cl, h - m); sctx.lineTo(w - m, h - m); sctx.lineTo(w - m, h - m - cl); sctx.stroke();
+}
+
+function scratch(x, y) {
+  if (scratchRevealed) return;
+  const w = scratchWrapper.getBoundingClientRect().width;
+  const h = scratchWrapper.getBoundingClientRect().height;
+  sctx.globalCompositeOperation = 'destination-out';
+  sctx.beginPath();
+  sctx.arc(x, y, 28, 0, Math.PI * 2);
+  sctx.fill();
+  sctx.globalCompositeOperation = 'source-over';
+  scratchCount++;
+
+  // Auto-reveal after enough scratching
+  if (scratchCount > 30) {
+    revealAll();
+  }
+}
+
+function revealAll() {
+  scratchRevealed = true;
+  const w = scratchWrapper.getBoundingClientRect().width;
+  const h = scratchWrapper.getBoundingClientRect().height;
+  sctx.globalCompositeOperation = 'destination-out';
+
+  // Animate reveal
+  let alpha = 0;
+  function fadeOut() {
+    sctx.clearRect(0, 0, w, h);
+    sctx.fillStyle = `rgba(0,0,0,${1 - alpha})`;
+    sctx.fillRect(0, 0, w, h);
+    alpha += 0.06;
+    if (alpha < 1) {
+      requestAnimationFrame(fadeOut);
+    } else {
+      sctx.clearRect(0, 0, w, h);
+      sctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  fadeOut();
+}
+
+function getScratchPos(e) {
+  const rect = scratchCanvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+scratchCanvas.addEventListener('mousedown', (e) => {
+  const pos = getScratchPos(e);
+  scratch(pos.x, pos.y);
+  const onMove = (e2) => { const p = getScratchPos(e2); scratch(p.x, p.y); };
+  const onUp = () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+});
+
+scratchCanvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  const pos = getScratchPos(e.touches[0]);
+  scratch(pos.x, pos.y);
+  const onMove = (e2) => { const p = getScratchPos(e2.touches[0]); scratch(p.x, p.y); };
+  const onEnd = () => { document.removeEventListener('touchmove', onMove); document.removeEventListener('touchend', onEnd); };
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('touchend', onEnd);
+});
+
+// Initial draw
+resizeScratchCanvas();
+window.addEventListener('resize', resizeScratchCanvas);
+</script>
+
+</body>
+</html>
